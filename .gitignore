@@ -1,0 +1,26 @@
+# 编译输出
+bin/
+obj/
+
+# Visual Studio 文件
+.vs/
+*.user
+*.userosscache
+*.suo
+*.userprefs
+launchSettings.json
+
+# 日志文件
+*.log
+错误日志.txt
+启动日志.txt
+
+# 临时文件
+[Tt]emp/
+*.tmp
+
+# 发布目录
+publish/
+
+# codebuddy 目录
+.codebuddy

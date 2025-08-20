@@ -1,0 +1,3 @@
+@echo off
+echo 正在启动桌面管理器...
+start "" "bin\Debug\net6.0-windows\DesktopManager.exe"

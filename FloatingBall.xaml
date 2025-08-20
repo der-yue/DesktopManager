@@ -1,0 +1,33 @@
+<Window x:Class="DesktopManager.FloatingBall"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="FloatingBall" 
+        Height="60" 
+        Width="60" 
+        WindowStyle="None" 
+        AllowsTransparency="True" 
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize">
+    <Grid x:Name="MainGrid">
+        <Ellipse x:Name="Ball" 
+                 Width="35" 
+                 Height="35" 
+                 Fill="#4078D7" 
+                 Opacity="0.8"
+                 Stroke="#6090E0"
+                 StrokeThickness="2">
+            <Ellipse.Effect>
+                <DropShadowEffect ShadowDepth="2" Direction="270" BlurRadius="5" Opacity="0.3" Color="Black"/>
+            </Ellipse.Effect>
+        </Ellipse>
+        <TextBlock x:Name="BallText"
+                   Text="Tie" 
+                   Foreground="White" 
+                   FontSize="12" 
+                   FontWeight="Bold" 
+                   HorizontalAlignment="Center" 
+                   VerticalAlignment="Center"/>
+    </Grid>
+</Window>
