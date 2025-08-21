@@ -11,10 +11,12 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using DesktopManager.Models;
 using DesktopManager.Services;
 using Microsoft.Win32;
 using WinForms = System.Windows.Forms;
+using System.Windows.Documents;
 
 namespace DesktopManager
 {
@@ -28,6 +30,11 @@ namespace DesktopManager
         private readonly WinForms.NotifyIcon _notifyIcon;
         private bool _isExit = false;
         private FloatingBall _floatingBall;
+        
+        // 拖拽相关
+        private DispatcherTimer _autoScrollTimer;
+        private ScrollViewer _currentScrollViewer;
+        private double _scrollAmount = 0;
         
         // 视图状态
         private bool _isMainViewVisible = true;
@@ -858,6 +865,325 @@ namespace DesktopManager
                 }
             }), System.Windows.Threading.DispatcherPriority.Loaded);
         }
+        
+        #region 拖拽相关方法
+        
+        private void Icon_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.LeftButton == MouseButtonState.Pressed && sender is Button button && button.Tag is DesktopIcon icon)
+            {
+                // 查找图标所属的分组
+                IconGroup sourceGroup = null;
+                foreach (var group in SystemGroups)
+                {
+                    if (group.Icons.Contains(icon))
+                    {
+                        sourceGroup = group;
+                        break;
+                    }
+                }
+                
+                if (sourceGroup == null)
+                {
+                    foreach (var group in CustomGroups)
+                    {
+                        if (group.Icons.Contains(icon))
+                        {
+                            sourceGroup = group;
+                            break;
+                        }
+                    }
+                }
+                
+                if (sourceGroup != null)
+                {
+                    // 查找右侧的ScrollViewer
+                    _currentScrollViewer = FindName("RightContentScrollViewer") as ScrollViewer;
+                    
+                    // 初始化自动滚动计时器
+                    if (_autoScrollTimer == null)
+                    {
+                        _autoScrollTimer = new DispatcherTimer();
+                        _autoScrollTimer.Interval = TimeSpan.FromMilliseconds(20); // 减少间隔，使滚动更流畅
+                        _autoScrollTimer.Tick += AutoScrollTimer_Tick;
+                    }
+                    
+                    // 创建拖拽数据
+                    var data = new DataObject();
+                    data.SetData("SourceIcon", icon);
+                    data.SetData("SourceGroup", sourceGroup);
+                    
+                    // 启动自动滚动计时器
+                    _autoScrollTimer.Start();
+                    
+                    // 开始拖拽
+                    DragDrop.DoDragDrop(button, data, DragDropEffects.Copy | DragDropEffects.Move);
+                    
+                    // 停止自动滚动计时器
+                    _autoScrollTimer.Stop();
+                    _scrollAmount = 0;
+                    
+                    e.Handled = true;
+                }
+            }
+        }
+        
+        private void AutoScrollTimer_Tick(object sender, EventArgs e)
+        {
+            if (_currentScrollViewer != null && _scrollAmount != 0)
+            {
+                _currentScrollViewer.ScrollToVerticalOffset(_currentScrollViewer.VerticalOffset + _scrollAmount);
+            }
+        }
+        
+        private void ScrollViewer_PreviewDragOver(object sender, DragEventArgs e)
+        {
+            ScrollViewer scrollViewer = sender as ScrollViewer;
+            if (scrollViewer != null)
+            {
+                Point position = e.GetPosition(scrollViewer);
+                double scrollMargin = 50; // 滚动触发区域高度
+                
+                // 计算滚动量
+                if (position.Y < scrollMargin) // 接近顶部
+                {
+                    _scrollAmount = -15; // 向上滚动，增加速度
+                }
+                else if (position.Y > scrollViewer.ActualHeight - scrollMargin) // 接近底部
+                {
+                    _scrollAmount = 15; // 向下滚动，增加速度
+                }
+                else
+                {
+                    _scrollAmount = 0; // 不滚动
+                }
+            }
+        }
+        
+        private void GroupBorder_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.LeftButton == MouseButtonState.Pressed && sender is Border border && border.DataContext is IconGroup group)
+            {
+                // 只有自定义分组可以拖拽排序
+                if (CustomGroups.Contains(group))
+                {
+                    // 创建拖拽数据
+                    var data = new DataObject();
+                    data.SetData("SourceGroup", group);
+                    data.SetData("IsGroupDrag", true);
+                    
+                    // 开始拖拽
+                    DragDrop.DoDragDrop(border, data, DragDropEffects.Move);
+                    e.Handled = true;
+                }
+            }
+        }
+        
+        private void GroupBorder_Drop(object sender, DragEventArgs e)
+        {
+            try
+            {
+                // 处理分组拖拽排序
+                if (e.Data.GetDataPresent("IsGroupDrag") && e.Data.GetDataPresent("SourceGroup"))
+                {
+                    var sourceGroup = e.Data.GetData("SourceGroup") as IconGroup;
+                    var border = sender as Border;
+                    
+                    if (sourceGroup != null && border != null && border.DataContext is IconGroup targetGroup)
+                    {
+                        // 只有自定义分组可以排序
+                        if (CustomGroups.Contains(sourceGroup) && CustomGroups.Contains(targetGroup) && sourceGroup != targetGroup)
+                        {
+                            int sourceIndex = CustomGroups.IndexOf(sourceGroup);
+                            int targetIndex = CustomGroups.IndexOf(targetGroup);
+                            
+                            if (sourceIndex >= 0 && targetIndex >= 0)
+                            {
+                                // 移除源分组并在目标位置插入
+                                CustomGroups.Remove(sourceGroup);
+                                CustomGroups.Insert(targetIndex, sourceGroup);
+                                SaveData();
+                            }
+                        }
+                    }
+                }
+                // 处理图标拖拽到分组
+                else if (e.Data.GetDataPresent("SourceIcon") && e.Data.GetDataPresent("SourceGroup"))
+                {
+                    var icon = e.Data.GetData("SourceIcon") as DesktopIcon;
+                    var sourceGroup = e.Data.GetData("SourceGroup") as IconGroup;
+                    var border = sender as Border;
+                    
+                    if (icon != null && sourceGroup != null && border != null)
+                    {
+                        // 获取目标分组
+                        IconGroup targetGroup = null;
+                        
+                        if (border.DataContext is IconGroup group)
+                        {
+                            targetGroup = group;
+                        }
+                        
+                        if (targetGroup != null && CustomGroups.Contains(targetGroup))
+                        {
+                            // 如果是从系统分组拖到自定义分组
+                            if (SystemGroups.Contains(sourceGroup))
+                            {
+                                // 检查图标是否已存在于目标分组中
+                                bool iconExists = targetGroup.Icons.Any(i => i.Path == icon.Path);
+                                
+                                if (iconExists)
+                                {
+                                    MessageBox.Show($"图标 \"{icon.Name}\" 已存在于分组 \"{targetGroup.Name}\" 中", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                                }
+                                else
+                                {
+                                    // 创建新图标副本添加到目标分组
+                                    var newIcon = new DesktopIcon
+                                    {
+                                        Name = icon.Name,
+                                        Path = icon.Path,
+                                        IconPath = icon.IconPath,
+                                        Group = targetGroup.Name,
+                                        Icon = icon.Icon
+                                    };
+                                    
+                                    targetGroup.Icons.Add(newIcon);
+                                    SaveData();
+                                    MessageBox.Show($"已将图标 \"{icon.Name}\" 添加到分组 \"{targetGroup.Name}\"", "成功", MessageBoxButton.OK, MessageBoxImage.Information);
+                                }
+                            }
+                            // 如果是从自定义分组拖到另一个自定义分组
+                            else if (CustomGroups.Contains(sourceGroup) && sourceGroup != targetGroup)
+                            {
+                                // 从源分组中移除
+                                sourceGroup.Icons.Remove(icon);
+                                
+                                // 添加到目标分组
+                                icon.Group = targetGroup.Name;
+                                targetGroup.Icons.Add(icon);
+                                SaveData();
+                                MessageBox.Show($"已将图标 \"{icon.Name}\" 移动到分组 \"{targetGroup.Name}\"", "成功", MessageBoxButton.OK, MessageBoxImage.Information);
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"拖放操作出错: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+        
+        private void IconsPanel_Drop(object sender, DragEventArgs e)
+        {
+            try
+            {
+                if (e.Data.GetDataPresent("SourceIcon") && e.Data.GetDataPresent("SourceGroup"))
+                {
+                    var icon = e.Data.GetData("SourceIcon") as DesktopIcon;
+                    var sourceGroup = e.Data.GetData("SourceGroup") as IconGroup;
+                    var targetItemsControl = sender as ItemsControl;
+                    
+                    if (icon != null && sourceGroup != null && targetItemsControl != null && targetItemsControl.Tag is IconGroup targetGroup)
+                    {
+                        // 如果是从系统分组拖到自定义分组
+                        if (SystemGroups.Contains(sourceGroup) && CustomGroups.Contains(targetGroup))
+                        {
+                            // 检查图标是否已存在于目标分组中
+                            bool iconExists = targetGroup.Icons.Any(i => i.Path == icon.Path);
+                            
+                            if (iconExists)
+                            {
+                                MessageBox.Show($"图标 \"{icon.Name}\" 已存在于分组 \"{targetGroup.Name}\" 中", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                            }
+                            else
+                            {
+                                // 创建新图标副本添加到目标分组
+                                var newIcon = new DesktopIcon
+                                {
+                                    Name = icon.Name,
+                                    Path = icon.Path,
+                                    IconPath = icon.IconPath,
+                                    Group = targetGroup.Name,
+                                    Icon = icon.Icon
+                                };
+                                
+                                targetGroup.Icons.Add(newIcon);
+                                SaveData();
+                                MessageBox.Show($"已将图标 \"{icon.Name}\" 添加到分组 \"{targetGroup.Name}\"", "成功", MessageBoxButton.OK, MessageBoxImage.Information);
+                            }
+                        }
+                        // 如果是在自定义分组之间移动
+                        else if (CustomGroups.Contains(sourceGroup))
+                        {
+                            // 从源分组中移除
+                            sourceGroup.Icons.Remove(icon);
+                            
+                            // 添加到目标分组
+                            if (targetGroup != sourceGroup)
+                            {
+                                icon.Group = targetGroup.Name;
+                                targetGroup.Icons.Add(icon);
+                                SaveData();
+                                MessageBox.Show($"已将图标 \"{icon.Name}\" 移动到分组 \"{targetGroup.Name}\"", "成功", MessageBoxButton.OK, MessageBoxImage.Information);
+                            }
+                            else
+                            {
+                                // 在同一分组内排序
+                                // 获取鼠标位置对应的插入索引
+                                Point dropPosition = e.GetPosition(targetItemsControl);
+                                UIElement elementUnderMouse = targetItemsControl.InputHitTest(dropPosition) as UIElement;
+                                int insertIndex = -1;
+                                
+                                if (elementUnderMouse != null)
+                                {
+                                    // 尝试找到鼠标下方的图标按钮
+                                    Button iconButton = FindParent<Button>(elementUnderMouse);
+                                    if (iconButton != null && iconButton.Tag is DesktopIcon iconUnderMouse)
+                                    {
+                                        insertIndex = targetGroup.Icons.IndexOf(iconUnderMouse);
+                                    }
+                                }
+                                
+                                // 如果找到了插入位置，则在该位置插入图标
+                                if (insertIndex >= 0)
+                                {
+                                    targetGroup.Icons.Insert(insertIndex, icon);
+                                    SaveData();
+                                }
+                                else
+                                {
+                                    // 否则添加到末尾
+                                    targetGroup.Icons.Add(icon);
+                                    SaveData();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"拖放操作出错: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+        
+        // 辅助方法：查找指定类型的父元素
+        private static T FindParent<T>(DependencyObject child) where T : DependencyObject
+        {
+            DependencyObject parentObject = VisualTreeHelper.GetParent(child);
+            
+            if (parentObject == null)
+                return null;
+            
+            if (parentObject is T parent)
+                return parent;
+            else
+                return FindParent<T>(parentObject);
+        }
+        
+        #endregion
         
         #region INotifyPropertyChanged
         

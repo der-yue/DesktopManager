@@ -338,7 +338,10 @@
                                                            Background="Transparent" 
                                                            Margin="2,1" 
                                                            CornerRadius="4"
-                                                           MouseLeftButtonDown="GroupItem_Click">
+                                                           MouseLeftButtonDown="GroupItem_Click"
+                                                           AllowDrop="True"
+                                                           Drop="GroupBorder_Drop"
+                                                           PreviewMouseDown="GroupBorder_PreviewMouseDown">
                                                         <Grid>
                                                             <TextBlock Text="{Binding Name}" 
                                                                        Foreground="{StaticResource TextColor}" 
@@ -376,7 +379,10 @@
                                                            Background="Transparent" 
                                                            Margin="2,1" 
                                                            CornerRadius="4"
-                                                           MouseLeftButtonDown="GroupItem_Click">
+                                                           MouseLeftButtonDown="GroupItem_Click"
+                                                           AllowDrop="True"
+                                                           Drop="GroupBorder_Drop"
+                                                           PreviewMouseDown="GroupBorder_PreviewMouseDown">
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="*"/>
@@ -466,7 +472,7 @@
 
                 <!-- 右侧图标显示区域 -->
                 <Border Grid.Column="1" Background="{StaticResource SecondaryBackground}" CornerRadius="8" Margin="5,0,0,0">
-                    <ScrollViewer x:Name="RightContentScrollViewer" VerticalScrollBarVisibility="Auto" Padding="10">
+                    <ScrollViewer x:Name="RightContentScrollViewer" VerticalScrollBarVisibility="Auto" Padding="10" PreviewDragOver="ScrollViewer_PreviewDragOver">
                         <StackPanel>
                             <!-- 系统分组图标 -->
                             <ItemsControl ItemsSource="{Binding SystemGroups}">
@@ -487,7 +493,11 @@
                                                 </Grid>
                                             </Border>
                                             
-                                            <ItemsControl ItemsSource="{Binding Icons}" Visibility="{Binding IsExpanded, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                            <ItemsControl ItemsSource="{Binding Icons}" 
+                                                         Visibility="{Binding IsExpanded, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                         Tag="{Binding}"
+                                                         AllowDrop="True"
+                                                         Drop="IconsPanel_Drop">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
                                                         <WrapPanel Orientation="Horizontal"/>
@@ -501,7 +511,8 @@
                                                                 Style="{StaticResource IconButtonStyle}"
                                                                 Width="80"
                                                                 Height="80"
-                                                                Margin="5">
+                                                                Margin="5"
+                                                                PreviewMouseDown="Icon_PreviewMouseDown">
                                                             <StackPanel>
                                                                 <Image Width="32" Height="32">
                                                                     <Image.Source>
@@ -555,7 +566,11 @@
                                                 </Grid>
                                             </Border>
                                             
-                                            <ItemsControl ItemsSource="{Binding Icons}" Visibility="{Binding IsExpanded, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                            <ItemsControl ItemsSource="{Binding Icons}" 
+                                                         Visibility="{Binding IsExpanded, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                         Tag="{Binding}"
+                                                         AllowDrop="True"
+                                                         Drop="IconsPanel_Drop">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
                                                         <WrapPanel Orientation="Horizontal"/>
@@ -569,7 +584,8 @@
                                                                     Click="Icon_Click"
                                                                     Style="{StaticResource IconButtonStyle}"
                                                                     Width="80"
-                                                                    Height="80">
+                                                                    Height="80"
+                                                                    PreviewMouseDown="Icon_PreviewMouseDown">
                                                                 <StackPanel>
                                                                     <Image Width="32" Height="32">
                                                                         <Image.Source>
