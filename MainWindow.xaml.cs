@@ -844,12 +844,6 @@ namespace DesktopManager
 
         private void Icon_Click(object sender, RoutedEventArgs e)
         {
-            // 如果是拖拽操作，不执行点击事件
-            if (_isIconDragging)
-            {
-                return;
-            }
-            
             if (sender is Button button && button.Tag is DesktopIcon icon)
             {
                 IconService.OpenFile(icon.Path);
@@ -1022,9 +1016,11 @@ namespace DesktopManager
                     
                     try
                     {
-                        // 开始拖放操作
+                        // 开始拖放操作 - 修复数据格式
                         IconGroup group = _dragSource.DataContext as IconGroup;
-                        DragDrop.DoDragDrop(_dragSource, new DataObject("CustomGroup", group), DragDropEffects.Move);
+                        DataObject data = new DataObject();
+                        data.SetData(typeof(IconGroup), group);
+                        DragDrop.DoDragDrop(_dragSource, data, DragDropEffects.Move);
                     }
                     catch (Exception ex)
                     {
@@ -1182,21 +1178,14 @@ namespace DesktopManager
         {
             if (sender is Button button && button.Tag is DesktopIcon icon)
             {
-                // 记录起始点，用于判断是否真的开始拖拽
+                // 记录起始点和源按钮
                 _iconDragStartPoint = e.GetPosition(null);
                 _iconDragSource = button;
                 _isIconDragging = false;
-                
-                // 添加鼠标移动和释放事件
-                Application.Current.MainWindow.PreviewMouseMove += Window_PreviewMouseMove;
-                Application.Current.MainWindow.PreviewMouseUp += Window_PreviewMouseUp;
-                
-                // 标记事件已处理，防止触发按钮点击事件
-                e.Handled = true;
             }
         }
         
-        private void Window_PreviewMouseMove(object sender, MouseEventArgs e)
+        private void Icon_PreviewMouseMove(object sender, MouseEventArgs e)
         {
             if (e.LeftButton == MouseButtonState.Pressed && _iconDragSource != null && !_isIconDragging)
             {
@@ -1211,10 +1200,6 @@ namespace DesktopManager
                     // 标记为正在拖拽
                     _isIconDragging = true;
                     
-                    // 移除事件处理器
-                    Application.Current.MainWindow.PreviewMouseMove -= Window_PreviewMouseMove;
-                    Application.Current.MainWindow.PreviewMouseUp -= Window_PreviewMouseUp;
-                    
                     // 开始拖拽
                     if (_iconDragSource.Tag is DesktopIcon icon)
                     {
@@ -1222,9 +1207,8 @@ namespace DesktopManager
                         {
                             Debug.WriteLine($"开始拖拽图标: {icon.Name}");
                             
-                            // 创建数据对象，同时使用字符串格式和类型格式
+                            // 创建数据对象
                             DataObject data = new DataObject();
-                            data.SetData("DesktopIcon", icon);
                             data.SetData(typeof(DesktopIcon), icon);
                             
                             // 开始拖拽操作
@@ -1234,8 +1218,7 @@ namespace DesktopManager
                         }
                         catch (Exception ex)
                         {
-                            MessageBox.Show($"拖拽操作失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
-                            Debug.WriteLine($"拖拽操作失败: {ex.Message}\n{ex.StackTrace}");
+                            Debug.WriteLine($"拖拽操作失败: {ex.Message}");
                         }
                         finally
                         {
@@ -1248,15 +1231,11 @@ namespace DesktopManager
             }
         }
         
-        private void Window_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+        private void Icon_PreviewMouseUp(object sender, MouseButtonEventArgs e)
         {
-            // 移除事件处理器
-            Application.Current.MainWindow.PreviewMouseMove -= Window_PreviewMouseMove;
-            Application.Current.MainWindow.PreviewMouseUp -= Window_PreviewMouseUp;
-            
-            // 重置状态
-            _isIconDragging = false;
+            // 重置拖拽状态
             _iconDragSource = null;
+            _isIconDragging = false;
         }
 
         /// <summary>
@@ -1265,7 +1244,7 @@ namespace DesktopManager
         private void IconsPanel_DragOver(object sender, DragEventArgs e)
         {
             // 检查是否可以接受拖放
-            if (e.Data.GetDataPresent("DesktopIcon") || e.Data.GetDataPresent(typeof(DesktopIcon)))
+            if (e.Data.GetDataPresent(typeof(DesktopIcon)))
             {
                 // 设置拖放效果为移动
                 e.Effects = DragDropEffects.Move;
@@ -1292,11 +1271,11 @@ namespace DesktopManager
             
             DesktopIcon icon = null;
             
-            // 尝试获取图标数据
-            if (e.Data.GetDataPresent("DesktopIcon"))
+            // 统一使用类型格式获取图标数据
+            if (e.Data.GetDataPresent(typeof(DesktopIcon)))
             {
-                icon = e.Data.GetData("DesktopIcon") as DesktopIcon;
-                Debug.WriteLine("IconsPanel_Drop: 从 'DesktopIcon' 格式获取数据");
+                icon = e.Data.GetData(typeof(DesktopIcon)) as DesktopIcon;
+                Debug.WriteLine("IconsPanel_Drop: 从 typeof(DesktopIcon) 格式获取数据");
             }
             else if (e.Data.GetDataPresent(typeof(DesktopIcon)))
             {
@@ -1357,9 +1336,65 @@ namespace DesktopManager
                         // 如果是同一个分组内的拖放，执行排序操作
                         if (sourceGroup == targetGroup)
                         {
-                            Debug.WriteLine("IconsPanel_Drop: 同一分组内拖放，不执行操作");
-                            // 在同一分组内排序的逻辑可以在这里添加
-                            // 目前不做任何操作
+                            Debug.WriteLine("IconsPanel_Drop: 同一分组内拖放，执行排序");
+                            
+                            // 获取拖放位置信息
+                            Point dropPosition = e.GetPosition(itemsControl);
+                            
+                            // 查找目标位置的图标
+                            DesktopIcon targetIcon = null;
+                            int targetIndex = -1;
+                            
+                            // 遍历ItemsControl中的所有图标，找到最接近拖放位置的图标
+                            for (int i = 0; i < itemsControl.Items.Count; i++)
+                            {
+                                var container = itemsControl.ItemContainerGenerator.ContainerFromIndex(i);
+                                if (container is FrameworkElement element)
+                                {
+                                    var elementBounds = new Rect(element.TranslatePoint(new Point(0, 0), itemsControl), element.RenderSize);
+                                    
+                                    // 如果拖放位置在这个元素范围内
+                                    if (elementBounds.Contains(dropPosition))
+                                    {
+                                        targetIcon = itemsControl.Items[i] as DesktopIcon;
+                                        targetIndex = i;
+                                        break;
+                                    }
+                                }
+                            }
+                            
+                            // 如果找到了目标位置且不是拖拽的同一个图标
+                            if (targetIcon != null && targetIcon != icon)
+                            {
+                                Debug.WriteLine($"IconsPanel_Drop: 将图标 '{icon.Name}' 移动到 '{targetIcon.Name}' 的位置");
+                                
+                                // 获取源图标的当前索引
+                                int sourceIndex = targetGroup.Icons.IndexOf(icon);
+                                
+                                if (sourceIndex != -1 && sourceIndex != targetIndex)
+                                {
+                                    // 移除源图标
+                                    targetGroup.Icons.RemoveAt(sourceIndex);
+                                    
+                                    // 调整目标索引（如果源索引在目标索引之前）
+                                    if (sourceIndex < targetIndex)
+                                    {
+                                        targetIndex--;
+                                    }
+                                    
+                                    // 插入到新位置
+                                    targetGroup.Icons.Insert(targetIndex, icon);
+                                    
+                                    // 保存数据
+                                    SaveData();
+                                    Debug.WriteLine("IconsPanel_Drop: 同一分组内排序完成并保存");
+                                }
+                            }
+                            else
+                            {
+                                Debug.WriteLine("IconsPanel_Drop: 未找到有效的目标位置或目标是同一图标");
+                            }
+                            
                             return;
                         }
                         // 如果是不同分组之间的拖放

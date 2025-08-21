@@ -521,7 +521,8 @@
                                                          AllowDrop="True"
                                                          Drop="IconsPanel_Drop"
                                                          DragOver="IconsPanel_DragOver"
-                                                         DragEnter="IconsPanel_DragOver">
+                                                         DragEnter="IconsPanel_DragOver"
+                                                         Background="Transparent">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
                                                         <WrapPanel Orientation="Horizontal"/>
@@ -536,7 +537,9 @@
                                                                 Width="80"
                                                                 Height="80"
                                                                 Margin="5"
-                                                                PreviewMouseLeftButtonDown="Icon_PreviewMouseLeftButtonDown">
+                                                                PreviewMouseLeftButtonDown="Icon_PreviewMouseLeftButtonDown"
+                                                                PreviewMouseMove="Icon_PreviewMouseMove"
+                                                                PreviewMouseUp="Icon_PreviewMouseUp">
                                                             <StackPanel>
                                                                 <Image Width="32" Height="32">
                                                                     <Image.Source>
@@ -596,7 +599,8 @@
                                                          AllowDrop="True"
                                                          Drop="IconsPanel_Drop"
                                                          DragOver="IconsPanel_DragOver"
-                                                         DragEnter="IconsPanel_DragOver">
+                                                         DragEnter="IconsPanel_DragOver"
+                                                         Background="Transparent">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
                                                         <WrapPanel Orientation="Horizontal"/>
@@ -611,7 +615,9 @@
                                                                     Style="{StaticResource IconButtonStyle}"
                                                                     Width="80"
                                                                     Height="80"
-                                                                    PreviewMouseLeftButtonDown="Icon_PreviewMouseLeftButtonDown">
+                                                                    PreviewMouseLeftButtonDown="Icon_PreviewMouseLeftButtonDown"
+                                                                    PreviewMouseMove="Icon_PreviewMouseMove"
+                                                                    PreviewMouseUp="Icon_PreviewMouseUp">
                                                                 <StackPanel>
                                                                     <Image Width="32" Height="32">
                                                                         <Image.Source>
