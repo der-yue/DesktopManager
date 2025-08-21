@@ -109,18 +109,19 @@ namespace DesktopManager
             _notifyIcon = new WinForms.NotifyIcon();
             try
             {
-                var asmPath = System.Reflection.Assembly.GetExecutingAssembly().Location;
-                System.Drawing.Icon trayIcon = null;
-                try
+                // 直接从资源加载图标
+                var iconUri = new Uri("pack://application:,,,/Resources/favicon.ico", UriKind.Absolute);
+                var iconStream = Application.GetResourceStream(iconUri)?.Stream;
+                if (iconStream != null)
                 {
-                    trayIcon = System.Drawing.Icon.ExtractAssociatedIcon(asmPath);
+                    _notifyIcon.Icon = new System.Drawing.Icon(iconStream);
                 }
-                catch
+                else
                 {
-                    trayIcon = System.Drawing.SystemIcons.Application;
+                    // 回退方法：尝试从程序集路径提取图标
+                    var asmPath = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                    _notifyIcon.Icon = System.Drawing.Icon.ExtractAssociatedIcon(asmPath);
                 }
-
-                _notifyIcon.Icon = trayIcon;
             }
             catch
             {
@@ -233,21 +234,9 @@ namespace DesktopManager
             // 使用Loaded事件确保UI已加载完成后再设置控件状态
             this.Loaded += (s, e) =>
             {
-                try
+                if (this.FindName("AutoStartToggle") is ToggleButton autoStartToggle)
                 {
-                    using var key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", false);
-                    var value = key?.GetValue("DesktopManager");
-                    if (this.FindName("AutoStartToggle") is ToggleButton autoStartToggle)
-                    {
-                        autoStartToggle.IsChecked = value != null;
-                    }
-                }
-                catch (Exception)
-                {
-                    if (this.FindName("AutoStartToggle") is ToggleButton autoStartToggle)
-                    {
-                        autoStartToggle.IsChecked = false;
-                    }
+                    autoStartToggle.IsChecked = Services.AutoStartService.IsAutoStartEnabled();
                 }
             };
         }
@@ -639,35 +628,15 @@ namespace DesktopManager
             if (sender is ToggleButton toggleButton)
             {
                 bool isChecked = toggleButton.IsChecked ?? false;
-                SetAutoStart(isChecked);
-            }
-        }
-        
-        private static void SetAutoStart(bool enable)
-        {
-            try
-            {
-                using var key = Registry.CurrentUser.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", true);
-                if (key != null)
+                
+                if (isChecked)
                 {
-                    if (enable)
-                    {
-                        var exePath = System.Reflection.Assembly.GetExecutingAssembly().Location;
-                        if (exePath.EndsWith(".dll"))
-                        {
-                            exePath = exePath.Replace(".dll", ".exe");
-                        }
-                        key.SetValue("DesktopManager", exePath);
-                    }
-                    else
-                    {
-                        key.DeleteValue("DesktopManager", false);
-                    }
+                    Services.AutoStartService.EnableAutoStart();
                 }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"设置开机自启时出错: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                else
+                {
+                    Services.AutoStartService.DisableAutoStart();
+                }
             }
         }
         

@@ -27,6 +27,13 @@ namespace DesktopManager.Services
             {
                 using var key = Registry.CurrentUser.CreateSubKey(RegistryKey);
                 var exePath = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                
+                // 处理.NET Core/.NET 5+应用中可能返回DLL路径的情况
+                if (exePath.EndsWith(".dll"))
+                {
+                    exePath = exePath.Replace(".dll", ".exe");
+                }
+                
                 key?.SetValue(AppName, exePath);
             }
             catch (Exception ex)
