@@ -1,27 +1,27 @@
 using System.Windows;
 using System.IO;
 using System;
+using DesktopManager.Services;
 
 namespace DesktopManager
 {
     public partial class App : Application
     {
-        private System.Threading.Mutex _mutex;
-        
         protected override void OnStartup(StartupEventArgs e)
         {
             try
             {
                 base.OnStartup(e);
                 
-                // 设置应用程序为单实例
-                _mutex = new System.Threading.Mutex(true, "DesktopManager", out bool createdNew);
-                if (!createdNew)
+                // 检查版本并处理进程间通信
+                if (!VersionService.CheckAndHandleVersion())
                 {
-                    MessageBox.Show("桌面管理器已经在运行中！", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                    // 如果返回false，表示应该退出当前实例
                     Shutdown();
                     return;
                 }
+                
+                // 不再需要设置主窗口引用
                 
                 // 设置未处理异常处理
                 AppDomain.CurrentDomain.UnhandledException += (sender, args) =>
@@ -41,7 +41,6 @@ namespace DesktopManager
         
         protected override void OnExit(ExitEventArgs e)
         {
-            _mutex?.ReleaseMutex();
             base.OnExit(e);
         }
     }

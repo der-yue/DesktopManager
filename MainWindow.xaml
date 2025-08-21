@@ -210,6 +210,8 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+            <!-- 添加拖拽相关属性 -->
+            <Setter Property="AllowDrop" Value="True"/>
         </Style>
 
         <!-- 分组展开按钮样式 -->
@@ -283,13 +285,30 @@
             <!-- 标题栏 -->
             <Border Grid.Row="0" Background="{StaticResource SecondaryBackground}" CornerRadius="10,10,0,0" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                 <Grid>
-                    <TextBlock Text="桌面管理器" 
-                               Foreground="{StaticResource TextColor}" 
-                               FontSize="14" 
-                               FontWeight="Bold"
-                               VerticalAlignment="Center" 
-                               HorizontalAlignment="Left" 
-                               Margin="15,0"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        
+                        <TextBlock Grid.Column="0"
+                                   Text="桌面管理器" 
+                                   Foreground="{StaticResource TextColor}" 
+                                   FontSize="14" 
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center" 
+                                   HorizontalAlignment="Left" 
+                                   Margin="15,0"/>
+                        
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding VersionText}" 
+                                   Foreground="{StaticResource TextColor}" 
+                                   FontSize="12"
+                                   Opacity="0.7"
+                                   VerticalAlignment="Center" 
+                                   HorizontalAlignment="Center"/>
+                    </Grid>
                     
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="10,5">
                         <Button Content="−" Style="{StaticResource CloseButtonStyle}" Click="Minimize_Click" Margin="0,0,5,0"/>
@@ -341,6 +360,7 @@
                                                            MouseLeftButtonDown="GroupItem_Click"
                                                            AllowDrop="True"
                                                            Drop="GroupBorder_Drop"
+                                                           DragOver="GroupBorder_DragOver"
                                                            PreviewMouseDown="GroupBorder_PreviewMouseDown">
                                                         <Grid>
                                                             <TextBlock Text="{Binding Name}" 
@@ -382,6 +402,7 @@
                                                            MouseLeftButtonDown="GroupItem_Click"
                                                            AllowDrop="True"
                                                            Drop="GroupBorder_Drop"
+                                                           DragOver="GroupBorder_DragOver"
                                                            PreviewMouseDown="GroupBorder_PreviewMouseDown">
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
@@ -395,10 +416,11 @@
                                                                        Margin="15,8"
                                                                        FontSize="12"/>
                                                             <Button Grid.Column="1" 
+                                                                    Name="DeleteGroupButton"
                                                                     Content="✕" 
                                                                     Style="{StaticResource ExpandButtonStyle}"
-                                                                    Tag="{Binding}"
                                                                     Click="RemoveGroup_Click"
+                                                                    CommandParameter="{Binding Name}"
                                                                     Foreground="#FF6B6B"
                                                                     Margin="0,0,8,0"
                                                                     Opacity="0.8"/>
@@ -497,7 +519,9 @@
                                                          Visibility="{Binding IsExpanded, Converter={StaticResource BooleanToVisibilityConverter}}"
                                                          Tag="{Binding}"
                                                          AllowDrop="True"
-                                                         Drop="IconsPanel_Drop">
+                                                         Drop="IconsPanel_Drop"
+                                                         DragOver="IconsPanel_DragOver"
+                                                         DragEnter="IconsPanel_DragOver">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
                                                         <WrapPanel Orientation="Horizontal"/>
@@ -512,7 +536,7 @@
                                                                 Width="80"
                                                                 Height="80"
                                                                 Margin="5"
-                                                                PreviewMouseDown="Icon_PreviewMouseDown">
+                                                                PreviewMouseLeftButtonDown="Icon_PreviewMouseLeftButtonDown">
                                                             <StackPanel>
                                                                 <Image Width="32" Height="32">
                                                                     <Image.Source>
@@ -570,7 +594,9 @@
                                                          Visibility="{Binding IsExpanded, Converter={StaticResource BooleanToVisibilityConverter}}"
                                                          Tag="{Binding}"
                                                          AllowDrop="True"
-                                                         Drop="IconsPanel_Drop">
+                                                         Drop="IconsPanel_Drop"
+                                                         DragOver="IconsPanel_DragOver"
+                                                         DragEnter="IconsPanel_DragOver">
                                                 <ItemsControl.ItemsPanel>
                                                     <ItemsPanelTemplate>
                                                         <WrapPanel Orientation="Horizontal"/>
@@ -585,7 +611,7 @@
                                                                     Style="{StaticResource IconButtonStyle}"
                                                                     Width="80"
                                                                     Height="80"
-                                                                    PreviewMouseDown="Icon_PreviewMouseDown">
+                                                                    PreviewMouseLeftButtonDown="Icon_PreviewMouseLeftButtonDown">
                                                                 <StackPanel>
                                                                     <Image Width="32" Height="32">
                                                                         <Image.Source>
