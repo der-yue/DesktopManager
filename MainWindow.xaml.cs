@@ -361,6 +361,15 @@ namespace DesktopManager
                 if (isChecked)
                 {
                     Services.AutoStartService.EnableAutoStart();
+                    // 验证设置是否成功
+                    bool success = Services.AutoStartService.IsAutoStartEnabled();
+                    if (!success)
+                    {
+                        MessageBox.Show("开机自启设置失败，请尝试以管理员身份运行应用程序", "设置失败", 
+                            MessageBoxButton.OK, MessageBoxImage.Warning);
+                        // 恢复UI状态
+                        toggleButton.IsChecked = false;
+                    }
                 }
                 else
                 {
