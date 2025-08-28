@@ -28,6 +28,7 @@ namespace DesktopManager.Services
                 {
                     IsSidebarVisible = isSidebarVisible,
                     SidebarAlignment = (int)sidebarAlignment,
+                    HasShownTrayTip = GetHasShownTrayTip(),
                     Groups = groups.Select(g => new
                     {
                         g.Name,
@@ -87,7 +88,7 @@ namespace DesktopManager.Services
                 var json = File.ReadAllText(DataFilePath);
                 var data = JsonConvert.DeserializeObject<dynamic>(json);
                 
-                // 加载侧边栏状态
+                // 加载侧边栏状态和其他配置
                 try
                 {
                     if (data.IsSidebarVisible != null)
@@ -99,6 +100,14 @@ namespace DesktopManager.Services
                     {
                         int alignmentValue = (int)data.SidebarAlignment;
                         sidebarAlignment = (System.Windows.HorizontalAlignment)alignmentValue;
+                    }
+                    
+                    // 读取是否已显示过托盘提示
+                    if (data.HasShownTrayTip == null)
+                    {
+                        // 如果数据文件存在但没有这个字段，说明是旧版本升级，
+                        // 假设用户已经看过提示了
+                        SetHasShownTrayTip(true);
                     }
                 }
                 catch
@@ -238,6 +247,64 @@ namespace DesktopManager.Services
                 new IconGroup("工作工具"),
                 new IconGroup("娱乐应用")
             };
+        }
+        
+        // 获取是否已显示过托盘提示
+        public static bool GetHasShownTrayTip()
+        {
+            try
+            {
+                if (!File.Exists(DataFilePath))
+                {
+                    return false;
+                }
+                
+                var json = File.ReadAllText(DataFilePath);
+                var data = JsonConvert.DeserializeObject<dynamic>(json);
+                
+                if (data.HasShownTrayTip != null)
+                {
+                    return (bool)data.HasShownTrayTip;
+                }
+                
+                return false;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+        
+        // 设置已显示过托盘提示
+        public static void SetHasShownTrayTip(bool value)
+        {
+            try
+            {
+                if (!File.Exists(DataFilePath))
+                {
+                    return;
+                }
+                
+                var json = File.ReadAllText(DataFilePath);
+                var data = JsonConvert.DeserializeObject<dynamic>(json);
+                
+                // 创建一个新的对象，保留原有属性
+                var updatedData = new
+                {
+                    IsSidebarVisible = data.IsSidebarVisible,
+                    SidebarAlignment = data.SidebarAlignment,
+                    HasShownTrayTip = value,
+                    Groups = data.Groups,
+                    CustomGroups = data.CustomGroups
+                };
+                
+                var updatedJson = JsonConvert.SerializeObject(updatedData, Formatting.Indented);
+                File.WriteAllText(DataFilePath, updatedJson);
+            }
+            catch
+            {
+                // 忽略错误
+            }
         }
         
         public static void BackupData()

@@ -82,11 +82,18 @@ namespace DesktopManager.Services
             if (_notifyIcon != null)
             {
                 _notifyIcon.Visible = true;
-                try
+                
+                // 只有第一次使用时才显示提示
+                if (!DataService.GetHasShownTrayTip())
                 {
-                    _notifyIcon.ShowBalloonTip(1500, "桌面管理器", "程序已最小化到系统托盘，双击图标恢复。", WinForms.ToolTipIcon.Info);
+                    try
+                    {
+                        _notifyIcon.ShowBalloonTip(1500, "桌面管理器", "程序已最小化到系统托盘，双击图标恢复。", WinForms.ToolTipIcon.Info);
+                        // 设置已显示过提示
+                        DataService.SetHasShownTrayTip(true);
+                    }
+                    catch { }
                 }
-                catch { }
             }
         }
 
