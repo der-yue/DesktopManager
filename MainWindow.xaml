@@ -501,7 +501,13 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel Margin="0,5">
-                                            <Border Background="{StaticResource AccentColor}" CornerRadius="4" Padding="10,5" Margin="0,0,0,5">
+                                            <Border CornerRadius="4" Padding="10,5" Margin="0,0,0,5">
+                                                <Border.Background>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                        <GradientStop Color="#6095FF" Offset="0.0"/>
+                                                        <GradientStop Color="#60FFFF" Offset="1.0"/>
+                                                    </LinearGradientBrush>
+                                                </Border.Background>
                                                 <Grid>
                                                     <TextBlock Text="{Binding Name}" 
                                                                Foreground="White" 
@@ -539,7 +545,8 @@
                                                                 Margin="5"
                                                                 PreviewMouseLeftButtonDown="Icon_PreviewMouseLeftButtonDown"
                                                                 PreviewMouseMove="Icon_PreviewMouseMove"
-                                                                PreviewMouseUp="Icon_PreviewMouseUp">
+                                                                PreviewMouseUp="Icon_PreviewMouseUp"
+                                                                ToolTip="{Binding Name}">
                                                             <StackPanel>
                                                                 <Image Width="32" Height="32">
                                                                     <Image.Source>
@@ -551,11 +558,12 @@
                                                                 </Image>
                                                                 <TextBlock Text="{Binding Name}"
                                                                            Foreground="{StaticResource TextColor}"
-                                                                           TextWrapping="Wrap"
                                                                            TextAlignment="Center"
                                                                            FontSize="10"
                                                                            Margin="0,5,0,0"
-                                                                           MaxWidth="70"/>
+                                                                           MaxWidth="70"
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           ToolTip="{Binding Name}"/>
                                                             </StackPanel>
                                                         </Button>
                                                     </DataTemplate>
@@ -571,24 +579,30 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel Margin="0,5">
-                                            <Border Background="#FF6B6B" CornerRadius="4" Padding="10,5" Margin="0,0,0,5">
+                                            <Border CornerRadius="4" Padding="10,5" Margin="0,0,0,5">
+                                                <Border.Background>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                        <GradientStop Color="#FF6B6B" Offset="0.0"/>
+                                                        <GradientStop Color="#60FFFF" Offset="1.0"/>
+                                                    </LinearGradientBrush>
+                                                </Border.Background>
                                                 <Grid>
                                                     <TextBlock Text="{Binding Name}" 
                                                                Foreground="White" 
                                                                FontWeight="Bold"
                                                                VerticalAlignment="Center"/>
                                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                                        <Button Content="{Binding IsExpanded, Converter={StaticResource BooleanToArrowConverter}}" 
-                                                                Style="{StaticResource ExpandButtonStyle}"
-                                                                Tag="{Binding}"
-                                                                Click="ToggleExpand_Click"
-                                                                Margin="0,0,5,0"/>
-                                                        <Button Content="+ 添加图标"
+                                                        <Button Content="➕"
                                                                 Style="{StaticResource ModernButtonStyle}"
                                                                 Tag="{Binding}"
                                                                 Click="AddIconToGroup_Click"
                                                                 Padding="8,4"
                                                                 FontSize="10"/>
+                                                        <Button Content="{Binding IsExpanded, Converter={StaticResource BooleanToArrowConverter}}" 
+                                                                Style="{StaticResource ExpandButtonStyle}"
+                                                                Tag="{Binding}"
+                                                                Click="ToggleExpand_Click"
+                                                                Margin="0,0,5,0"/>
                                                     </StackPanel>
                                                 </Grid>
                                             </Border>
@@ -617,7 +631,8 @@
                                                                     Height="80"
                                                                     PreviewMouseLeftButtonDown="Icon_PreviewMouseLeftButtonDown"
                                                                     PreviewMouseMove="Icon_PreviewMouseMove"
-                                                                    PreviewMouseUp="Icon_PreviewMouseUp">
+                                                                    PreviewMouseUp="Icon_PreviewMouseUp"
+                                                                    ToolTip="{Binding Name}">
                                                                 <StackPanel>
                                                                     <Image Width="32" Height="32">
                                                                         <Image.Source>
@@ -629,11 +644,12 @@
                                                                     </Image>
                                                                     <TextBlock Text="{Binding Name}"
                                                                                Foreground="{StaticResource TextColor}"
-                                                                               TextWrapping="Wrap"
                                                                                TextAlignment="Center"
                                                                                FontSize="10"
                                                                                Margin="0,5,0,0"
-                                                                               MaxWidth="70"/>
+                                                                               MaxWidth="70"
+                                                                               TextTrimming="CharacterEllipsis"
+                                                                               ToolTip="{Binding Name}"/>
                                                                 </StackPanel>
                                                             </Button>
                                                             <Button Content="✕"
