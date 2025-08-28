@@ -25,5 +25,8 @@ publish/
 # codebuddy 目录
 .codebuddy
 
+# idea 目录
+.idea/
+
 # 历史版本
 exeHis
